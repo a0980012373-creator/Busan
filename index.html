@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>盈穎的釜山冒險 - Busan 2026</title>
+    <!-- 載入必要套件 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700&display=swap');
+        
+        /* 背景色延伸自圖片底色 */
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            background-color: #E6F3F8; 
+            margin: 0; 
+            color: #334155;
+        }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .glass-morphism { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); }
+        
+        /* 日系極簡配色 */
+        .active-date { background: #0077B6; color: white; transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 119, 182, 0.3); }
+        .tab-active { color: #0077B6; transform: scale(1.1); }
+
+        /* 頁首圓弧與無縫接軌設計 */
+        .header-banner { height: 250px; width: 100%; position: relative; }
+        .content-overlap { 
+            margin-top: -40px; 
+            border-radius: 40px 40px 0 0; 
+            background: #E6F3F8; 
+            position: relative; 
+            z-index: 10; 
+            padding-bottom: 100px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Header Banner -->
+    <div class="header-banner">
+        <!-- 修正後的檔名：.png -->
+        <img src="Gemini_Generated_Image_tghqg5tghqg5tghq.png" alt="Busan Banner" class="w-full h-full object-cover">
+        
+        <!-- 懸浮 Tab 按鈕 (置於圖片右下方) -->
+        <div class="absolute bottom-16 right-4 glass-morphism rounded-2xl flex p-1 shadow-xl">
+            <button @click="tab = 'schedule'" :class="{'tab-active': tab === 'schedule'}" class="p-3 transition-all"><i data-lucide="map-pin"></i></button>
+            <button @click="tab = 'info'" :class="{'tab-active': tab === 'info'}" class="p-3 transition-all"><i data-lucide="info"></i></button>
+            <button @click="tab = 'shop'" :class="{'tab-active': tab === 'shop'}" class="p-3 transition-all"><i data-lucide="shopping-basket"></i></button>
+            <button @click="tab = 'cost'" :class="{'tab-active': tab === 'cost'}" class="p-3 transition-all"><i data-lucide="wallet"></i></button>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <div class="content-overlap p-6">
+        
+        <!-- 1. 每日行程表 (Schedule) -->
+        <div v-if="tab === 'schedule'">
+            <!-- 天氣資訊卡片 -->
+            <div class="bg-white/60 rounded-3xl p-5 mb-6 flex items-center justify-between border border-white">
+                <div class="flex items-center">
+                    <div class="bg-blue-100 p-3 rounded-2xl mr-4"><i data-lucide="sun" class="text-blue-500"></i></div>
+                    <div>
+                        <p class="text-[10px] text-blue-400 font-bold uppercase tracking-widest">Busan Today</p>
+                        <p class="text-2xl font-black">18°C <span class="text-sm font-light text-gray-400">/ 16°C</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 橫向滑動日期選單 -->
+            <div class="flex space-x-4 overflow-x-auto hide-scrollbar mb-8 py-2 px-1">
+                <div v-for="d in days" :key="d.date" 
+                     @click="selectedDate = d.date"
+                     class="flex flex-col items-center min-w-[65px] py-4 rounded-2xl transition-all cursor-pointer bg-white/50 text-gray-400"
+                     :class="selectedDate === d.date ? 'active-date' : ''">
+                    <span class="text-[11px] font-bold uppercase">{{ d.weekday }}</span>
+                    <span class="text-xl font-black">{{ d.dayNum }}</span>
+                </div>
+            </div>
+
+            <!-- 行程卡片清單 -->
+            <div id="itinerary-list" class="space-y-6">
+                <div v-for="(item, idx) in filteredItems" :key="item.id" class="relative group">
+                    <!-- 航班樣式 (Day 1 第一個行程) -->
+                    <div v-if="item.type === '航班'" class="bg-gradient-to-br from-[#0077B6] to-[#00B4D8] text-white p-7 rounded-[35px] shadow-lg">
+                        <div class="flex justify-between items-center mb-6 opacity-80 text-xs font-bold tracking-widest">
+                            <span>AIR BUSAN</span>
+                            <span>{{ item.flightNo }}</span>
+                        </div>
+                        <div class="flex justify-between items-center px-2">
+                            <div class="text-center"><p class="text-3xl font-black">{{ item.from }}</p><p class="text-xs mt-1 opacity-70">{{ item.depTime }}</p></div>
+                            <div class="flex-1 flex items-center justify-center px-4"><div class="h-[1px] flex-1 bg-white/30 border-t border-dashed"></div><i data-lucide="plane" class="mx-3 rotate-90 text-white/50"></i><div class="h-[1px] flex-1 bg-white/30 border-t border-dashed"></div></div>
+                            <div class="text-center"><p class="text-3xl font-black">{{ item.to }}</p><p class="text-xs mt-1 opacity-70">{{ item.arrTime }}</p></div>
+                        </div>
+                    </div>
+
+                    <!-- 一般景點/美食卡片 -->
+                    <div v-else @click="goMap(item.name)" class="bg-white rounded-[35px] p-6 shadow-sm border border-white hover:shadow-xl transition-all cursor-pointer">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-[10px] bg-blue-50 text-blue-500 px-3 py-1 rounded-full font-black uppercase tracking-widest">{{ item.type }}</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-gray-300"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">{{ item.name }}</h3>
+                        <div class="space-y-2">
+                            <p v-if="item.hours" class="text-xs text-slate-400 flex items-center font-medium"><i data-lucide="clock" class="w-3 h-3 mr-2"></i> {{ item.hours }}</p>
+                            <p class="text-sm text-slate-500 leading-relaxed">{{ item.note }}</p>
+                        </div>
+                    </div>
+
+                    <!-- 交通時間線 -->
+                    <div v-if="idx < filteredItems.length - 1" class="ml-12 my-4 flex items-center space-x-3 py-2">
+                        <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm border border-blue-50">
+                            <i data-lucide="car" class="w-4 h-4 text-blue-300"></i>
+                        </div>
+                        <span class="text-[11px] text-blue-300 font-black tracking-widest uppercase">約 20 分鐘車程</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 資訊頁 (Info) -->
+        <div v-if="tab === 'info'" class="space-y-6 animate-in fade-in duration-500">
+            <div class="bg-white rounded-[35px] p-8 shadow-sm">
+                <h3 class="font-black text-slate-800 mb-6 flex items-center tracking-widest uppercase text-sm"><i data-lucide="coins" class="mr-3 text-blue-500"></i> 匯率換算 (KRW ➔ TWD)</h3>
+                <div class="space-y-4">
+                    <input type="number" v-model="krw" class="w-full bg-slate-50 p-5 rounded-2xl border-none outline-none text-2xl font-black text-slate-700" placeholder="輸入韓元金額">
+                    <div class="flex items-center justify-between px-2">
+                        <span class="text-xs text-slate-400 font-bold">預估台幣</span>
+                        <span class="text-3xl font-black text-blue-600">≈ {{ (krw * 0.024).toFixed(0) }} <span class="text-sm">TWD</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 購物清單 (Shopping) -->
+        <div v-if="tab === 'shop'" class="grid grid-cols-2 gap-4">
+            <div class="bg-white p-5 rounded-[35px] shadow-sm border border-white text-center">
+                <div class="aspect-square bg-slate-50 rounded-2xl mb-4 flex items-center justify-center text-slate-300"><i data-lucide="camera" class="w-8 h-8"></i></div>
+                <p class="text-sm font-bold text-slate-700">貝殼夾心餅</p>
+            </div>
+            <div class="bg-white p-5 rounded-[35px] border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400">
+                <i data-lucide="plus" class="mb-2"></i>
+                <p class="text-xs font-bold">新增物品</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 右下角新增按鈕 -->
+    <button class="fixed bottom-8 right-8 w-16 h-16 bg-slate-800 text-white rounded-full shadow-2xl flex items-center justify-center transform active:scale-90 transition-all z-50">
+        <i data-lucide="plus" class="w-8 h-8"></i>
+    </button>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted } = Vue;
+
+createApp({
+    setup() {
+        const tab = ref('schedule');
+        const selectedDate = ref('2026-05-10');
+        const krw = ref(10000);
+
+        const days = [
+            { date: '2026-05-10', weekday: 'Sun', dayNum: '10' },
+            { date: '2026-05-11', weekday: 'Mon', dayNum: '11' },
+            { date: '2026-05-12', weekday: 'Tue', dayNum: '12' },
+            { date: '2026-05-13', weekday: 'Wed', dayNum: '13' },
+            { date: '2026-05-14', weekday: 'Thu', dayNum: '14' },
+            { date: '2026-05-15', weekday: 'Fri', dayNum: '15' },
+            { date: '2026-05-16', weekday: 'Sat', dayNum: '16' },
+        ];
+
+        const items = ref([
+            { id: 1, date: '2026-05-10', type: '航班', category: '去程', flightNo: 'BX794', from: 'TPE', to: 'PUS', depTime: '13:30', arrTime: '17:05' },
+            { id: 2, date: '2026-05-10', type: '住宿', name: '南浦馬格南飯店', note: '辦理入住，放下行李，前往 BIFF 廣場。' },
+            { id: 3, date: '2026-05-11', type: '景點', name: '影島 ARTE MUSEUM', hours: '10:00 - 12:00', note: '拍攝夢幻光影大片，全球最大沉浸式藝術展。' },
+            { id: 4, date: '2026-05-11', type: '美食', name: 'Miffy Cafe Busan', note: '亮橘色貨櫃屋享用甜點與咖啡。' },
+        ]);
+
+        const filteredItems = computed(() => items.value.filter(i => i.date === selectedDate.value));
+
+        const goMap = (name) => {
+            window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ' Busan')}`, '_blank');
+        };
+
+        onMounted(() => {
+            lucide.createIcons();
+            const el = document.getElementById('itinerary-list');
+            if (el) Sortable.create(el, { animation: 150, ghostClass: 'opacity-0' });
+        });
+
+        return { tab, days, selectedDate, filteredItems, goMap, krw };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
